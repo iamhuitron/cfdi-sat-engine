@@ -77,5 +77,30 @@ class TestCFDIEngine(unittest.TestCase):
         flagged = self.sentinel.check_rfc("MAS850101XYZ")
         self.assertIsNone(flagged)
 
+    def test_parser_handles_empty_tax_attributes_and_missing_subtotal_key(self):
+        xml = """<?xml version="1.0" encoding="utf-8"?>
+        <cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" SubTotal="100.00" Total="100.00">
+          <cfdi:Emisor Rfc="MAS850101XYZ" Nombre="TEST"/>
+          <cfdi:Receptor Rfc="XAXX010101000" Nombre="PUBLICO"/>
+          <cfdi:Impuestos>
+            <cfdi:Traslados>
+              <cfdi:Traslado Impuesto="002" TipoFactor="Exento" TasaOCuota="" Importe=""/>
+            </cfdi:Traslados>
+          </cfdi:Impuestos>
+        </cfdi:Comprobante>
+        """
+        data = parse_cfdi_xml(xml)
+        self.assertEqual(data["impuestos"]["traslados"][0]["importe"], Decimal("0.0"))
+
+        minimal = {
+            "emisor": {"rfc": "MAS850101XYZ"},
+            "receptor": {"rfc": "XAXX010101000"},
+            "conceptos": [{"importe": Decimal("0.00")}],
+            "total": Decimal("0.00"),
+            "impuestos": {},
+        }
+        res = validate_cfdi_math(minimal)
+        self.assertTrue(res.is_valid)
+
 if __name__ == "__main__":
     unittest.main()
