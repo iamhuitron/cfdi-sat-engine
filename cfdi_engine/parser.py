@@ -106,22 +106,27 @@ def parse_cfdi_xml(xml_source: str | bytes | Path) -> Dict[str, Any]:
                 subtag = local_tag(sub)
                 if subtag == "Traslados":
                     for t in sub:
+                        if local_tag(t) != "Traslado":
+                            continue
                         data["impuestos"]["traslados"].append({
                             "impuesto": t.attrib.get("Impuesto", "002"),
                             "tipo_factor": t.attrib.get("TipoFactor", "Tasa"),
-                            "tasa_o_cuota": Decimal(t.attrib.get("TasaOCuota", "0.160000")),
-                            "importe": Decimal(t.attrib.get("Importe", "0.0"))
+                            "tasa_o_cuota": Decimal(t.attrib.get("TasaOCuota") or "0.160000"),
+                            "importe": Decimal(t.attrib.get("Importe") or "0.0")
                         })
                 elif subtag == "Retenciones":
                     for r in sub:
+                        if local_tag(r) != "Retencion":
+                            continue
                         data["impuestos"]["retenciones"].append({
                             "impuesto": r.attrib.get("Impuesto", ""),
-                            "importe": Decimal(r.attrib.get("Importe", "0.0"))
+                            "importe": Decimal(r.attrib.get("Importe") or "0.0")
                         })
         elif tag == "Complemento":
             for comp in child:
                 if local_tag(comp) == "TimbreFiscalDigital":
-                    data["uuid"] = comp.attrib.get("UUID", "").strip().upper()
+                    raw_uuid = comp.attrib.get("UUID", "").strip().upper()
+                    data["uuid"] = raw_uuid or None
                     data["fecha_timbrado"] = comp.attrib.get("FechaTimbrado", "")
                     data["rfc_prov_certif"] = comp.attrib.get("RfcProvCertif", "")
 

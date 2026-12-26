@@ -63,22 +63,22 @@ def validate_cfdi_math(cfdi: Dict[str, Any], tolerance: Decimal = Decimal("0.05"
         issues.append(f"Formato de UUID inválido en TimbreFiscalDigital: '{uuid}'")
 
     # 3. Sum of Conceptos vs SubTotal
+    subtotal = cfdi.get("subtotal", Decimal("0.0"))
     conceptos = cfdi.get("conceptos", [])
     if conceptos:
         calc_subtotal = sum(c.get("importe", Decimal("0.0")) for c in conceptos)
-        diff_subtotal = abs(calc_subtotal - cfdi["subtotal"])
+        diff_subtotal = abs(calc_subtotal - subtotal)
         if diff_subtotal > tolerance:
             issues.append(
-                f"Discrepancia en SubTotal: Suma de conceptos ({calc_subtotal}) difiere del declarado ({cfdi['subtotal']})"
+                f"Discrepancia en SubTotal: Suma de conceptos ({calc_subtotal}) difiere del declarado ({subtotal})"
             )
             discrepancies["subtotal"] = {
-                "declarado": float(cfdi["subtotal"]),
+                "declarado": float(subtotal),
                 "calculado": float(calc_subtotal),
                 "diferencia": float(diff_subtotal)
             }
 
     # 4. Anexo 20 Total Formula: Total = SubTotal - Descuento + ImpuestosTrasladados - ImpuestosRetenidos
-    subtotal = cfdi.get("subtotal", Decimal("0.0"))
     descuento = cfdi.get("descuento", Decimal("0.0"))
     total_traslados = cfdi.get("impuestos", {}).get("total_trasladados", Decimal("0.0"))
     total_retenciones = cfdi.get("impuestos", {}).get("total_retenidos", Decimal("0.0"))
